@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Date of Birth → Age & Birthday Calculator</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#6ee7b7; --glass:rgba(255,255,255,0.04);
+      --pink:#f472b6; --glass-2:rgba(255,255,255,0.02);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071226 0%, #071a2a 60%);color:#e6eef6}
+    .app{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .card{width:100%;max-width:820px;background:linear-gradient(180deg,var(--card), #071428);border-radius:14px;padding:20px;box-shadow:0 8px 30px rgba(2,6,23,0.7);border:1px solid rgba(255,255,255,0.03)}
+    .header{display:flex;gap:12px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+    .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--pink));display:flex;align-items:center;justify-content:center;font-weight:700;color:#052224;font-size:18px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px;max-width:460px}
+
+    .grid{display:grid;grid-template-columns:300px 1fr;gap:16px}
+    @media (max-width:760px){.grid{grid-template-columns:1fr}}
+
+    .controls{background:var(--glass);padding:14px;border-radius:10px;border:1px solid var(--glass-2)}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    .dob-fields{display:flex;gap:6px;justify-content:space-between}
+    .dob-fields input{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:transparent;color:inherit;text-align:center;font-weight:600;font-size:14px;max-width:90px}
+    .btn{flex:1;text-align:center;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#8be5d0);color:#052224;font-weight:700;border:none;cursor:pointer;font-size:14px}
+    .secondary{flex:1;text-align:center;background:transparent;border:1px solid rgba(255,255,255,0.08);padding:9px 12px;border-radius:10px;color:var(--muted);font-size:14px}
+    .error{color:#f87171;font-size:13px;margin-top:6px;display:none}
+
+    .lang-select{margin-top:10px}
+    select{width:100%;padding:8px;border-radius:8px;background:#0b1625;color:#e6eef6;border:1px solid rgba(255,255,255,0.1)}
+
+    .result{padding:16px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border:1px solid rgba(255,255,255,0.03);min-height:240px}
+    .big{font-size:22px;font-weight:700}
+    .muted{color:var(--muted);font-size:13px}
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:12px}
+    .stat{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;text-align:center}
+    .stat .label{font-size:12px;color:var(--muted)}
+    .stat .value{font-size:17px;font-weight:700}
+
+    .countdown{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .pill{background:rgba(255,255,255,0.03);padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.05);font-size:13px}
+
+    footer{margin-top:12px;color:var(--muted);font-size:12px;text-align:center}
+    .live-clock{font-weight:700;font-size:13px;color:var(--accent)}
+
+    .small{font-size:12px;color:var(--muted)}
+    .center{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card" role="application">
+      <div class="header">
+        <div class="logo">BD</div>
+        <div>
+          <h1 id="titleText">Date of Birth → Age & Birthday Calculator</h1>
+          <p class="lead" id="subtitleText">Enter day, month, year separately to calculate.</p>
+        </div>
+        <div style="margin-left:auto;text-align:right;min-width:140px">
+          <div class="live-clock" id="nowTime">Loading…</div>
+          <div class="small" id="tzName"></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="controls">
+          <label id="dobLabel">Enter Date of Birth</label>
+          <div class="dob-fields">
+            <input type="text" id="day" placeholder="Day (30)" maxlength="2" />
+            <input type="text" id="month" placeholder="Month (09)" maxlength="2" />
+            <input type="text" id="year" placeholder="Year (2005)" maxlength="4" />
+          </div>
+          <div id="error" class="error">⚠️ Please enter valid Day-Month-Year</div>
+
+          <div style="margin-top:12px;display:flex;gap:6px">
+            <button class="btn" id="calcBtn">Calculate</button>
+            <button class="secondary" id="nowBtn">Set Today</button>
+            <button class="secondary" id="resetBtn">Reset</button>
+          </div>
+
+          <div class="lang-select">
+            <label for="langSelect">Language / ভাষা</label>
+            <select id="langSelect">
+              <option value="bn">বাংলা</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="result" id="result" aria-live="polite">
+          <div id="summary">
+            <div class="big" id="bornText">Your result will appear here</div>
+            <div class="muted" id="birthDetails">Birth: —</div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat"><div class="label" id="lblAgeY">Age (Years)</div><div class="value" id="ageYears">—</div></div>
+            <div class="stat"><div class="label" id="lblAgeD">Total Days</div><div class="value" id="ageDays">—</div></div>
+            <div class="stat"><div class="label" id="lblAgeM">Age (Months)</div><div class="value" id="ageMonths">—</div></div>
+            <div class="stat"><div class="label" id="lblAgeExact">Exact Age</div><div class="value" id="ageExact">—</div></div>
+            <div class="stat"><div class="label" id="lblFixed">Birthday (Fixed)</div><div class="value" id="birthdayFixed">—</div></div>
+          </div>
+
+          <div style="margin-top:14px">
+            <div class="muted" id="lblNext">Next Birthday:</div>
+            <div class="center" style="margin-top:6px">
+              <div class="pill" id="nextBDDay">—</div>
+              <div class="pill" id="nextBDCountdown">—</div>
+            </div>
+          </div>
+
+          <footer>
+            <div class="small">Developer: Alamgir</div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const pad = n => String(n).padStart(2,'0');
+    const dayInput = document.getElementById('day');
+    const monthInput = document.getElementById('month');
+    const yearInput = document.getElementById('year');
+    const calcBtn = document.getElementById('calcBtn');
+    const nowBtn = document.getElementById('nowBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const errorMsg = document.getElementById('error');
+
+    const bornText = document.getElementById('bornText');
+    const birthDetails = document.getElementById('birthDetails');
+    const ageYears = document.getElementById('ageYears');
+    const ageDays = document.getElementById('ageDays');
+    const ageMonths = document.getElementById('ageMonths');
+    const ageExact = document.getElementById('ageExact');
+    const nextBDDay = document.getElementById('nextBDDay');
+    const nextBDCountdown = document.getElementById('nextBDCountdown');
+    const birthdayFixed = document.getElementById('birthdayFixed');
+    const nowTime = document.getElementById('nowTime');
+    const tzName = document.getElementById('tzName');
+
+    const langSelect = document.getElementById('langSelect');
+
+    const texts = {
+      bn: {
+        title:"জন্ম তারিখ → বয়স ও বার্থডে ক্যালকুলেটর",
+        subtitle:"দিন, মাস, বছর আলাদা বক্সে লিখে হিসাব করুন।",
+        dobLabel:"জন্ম তারিখ লিখুন",
+        calc:"হিসাব কর", now:"আজকে সেট কর", reset:"রিসেট",
+        ageY:"বয়স (বছর)", ageD:"মোট দিন", ageM:"বয়স (মাস)", ageExact:"সঠিক বয়স", fixed:"জন্মদিন (ফিক্সড)", next:"পরবর্তী জন্মদিন:"
+      },
+      en: {
+        title:"Date of Birth → Age & Birthday Calculator",
+        subtitle:"Enter day, month, year separately to calculate.",
+        dobLabel:"Enter Date of Birth",
+        calc:"Calculate", now:"Set Today", reset:"Reset",
+        ageY:"Age (Years)", ageD:"Total Days", ageM:"Age (Months)", ageExact:"Exact Age", fixed:"Birthday (Fixed)", next:"Next Birthday:"
+      }
+    };
+
+    function applyLang(lang){
+      const t = texts[lang];
+      document.getElementById('titleText').textContent = t.title;
+      document.getElementById('subtitleText').textContent = t.subtitle;
+      document.getElementById('dobLabel').textContent = t.dobLabel;
+      calcBtn.textContent = t.calc;
+      nowBtn.textContent = t.now;
+      resetBtn.textContent = t.reset;
+      document.getElementById('lblAgeY').textContent = t.ageY;
+      document.getElementById('lblAgeD').textContent = t.ageD;
+      document.getElementById('lblAgeM').textContent = t.ageM;
+      document.getElementById('lblAgeExact').textContent = t.ageExact;
+      document.getElementById('lblFixed').textContent = t.fixed;
+      document.getElementById('lblNext').textContent = t.next;
+    }
+
+    langSelect.addEventListener('change', ()=>{
+      applyLang(langSelect.value);
+    });
+
+    // 🔹 ডিফল্ট ইংলিশ করে দেওয়া হলো
+    applyLang('en');
+    langSelect.value = 'en';
+
+    try{ tzName.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){tzName.textContent=''}
+
+    function updateClock(){ const now = new Date(); nowTime.textContent = now.toLocaleString(); }
+    setInterval(updateClock,1000); updateClock();
+  </script>
+</body>
+</html>
